@@ -11,8 +11,13 @@
   <script>
     "use strict";
     let dev = null;
+    let hackrf = null;
     let sampleRate = 10000000;
     let symbolRate = 2500;
+    // ASK/OOK modulated signal pattern (332 bits) for Tesla charging port.
+    // 5-bit preamble (00000) followed by Manchester-encoded data, repeated
+    // 3 times within the pattern. Transmitted 5 times for reliability.
+    // Credit: @IfNotPike (https://twitter.com/IfNotPike/status/1507818836568858631)
     let pattern = [0,0,0,0,0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 0, 0, 1, 0, 1, 0, 1, 1, 0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 0, 1, 1, 0, 0, 1, 1, 0, 0, 1, 1, 0, 0, 1, 0, 1, 1, 0, 1, 0, 0, 1, 1, 0, 1, 0, 0, 1, 0, 1, 1, 0, 1, 0, 1, 0, 0, 1, 0, 1, 0, 1, 1, 0, 1, 0, 0, 1, 1, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0, 1, 0, 1, 0, 1, 1, 0, 1, 0, 0, 1, 0, 1, 1, 0, 0, 0, 1, 0, 1, 0, 1, 1, 0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 0, 1, 1, 0, 0, 1, 1, 0, 0, 1, 1, 0, 0, 1, 0, 1, 1, 0, 1, 0, 0, 1, 1, 0, 1, 0, 0, 1, 0, 1, 1, 0, 1, 0, 1, 0, 0, 1, 0, 1, 0, 1, 1, 0, 1, 0, 0, 1, 1, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0, 1, 0, 1, 0, 1, 1, 0, 1, 0, 0, 1, 0, 1, 1, 0, 0, 0, 1, 0, 1, 0, 1, 1, 0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 0, 1, 1, 0, 0, 1, 1, 0, 0, 1, 1, 0, 0, 1, 0, 1, 1, 0, 1, 0, 0, 1, 1, 0, 1, 0, 0, 1, 0, 1, 1, 0, 1, 0, 1, 0, 0, 1, 0, 1, 0, 1, 1, 0, 1, 0, 0, 1, 1, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0, 1, 0, 1, 0, 1, 1, 0, 1, 0, 0, 1, 0, 1];
 
     function makeTxCallback() {
@@ -21,7 +26,7 @@
         console.log(`total=${total}`);
         let offset = 0;
         return function(length) {
-            console.log(`offset=${offset} lenght=${length}`);
+            console.log(`offset=${offset} length=${length}`);
             // send the pattern 5 times
             if (offset < 5*total) {
                 let buf = new Int8Array(length);
@@ -31,7 +36,6 @@
                     buf[i*2+1] = 0;
                     offset++;
                 }
-                //console.log(buf);
                 return buf;
             } else {
                 return null;
@@ -48,38 +52,38 @@
     }
 
     async function onTx() {
-        let freq = $('input[name=optfreq]:checked', '#tesla-form').val()
-        let ampEnabled = $("#amp").prop('checked')
-        let gain = $("#gain").val();
-        let h = null;
-        if (!dev) {
-            dev = await HackRF.requestDevice();
+        try {
+            let freq = $('input[name=optfreq]:checked', '#tesla-form').val()
+            let ampEnabled = $("#amp").prop('checked')
+            let gain = $("#gain").val();
             if (!dev) {
-                timeLog("HackRF not found");
-                return;
-            } else {
-                h = new HackRF();
-                await h.open(dev);
-                let devVer = await h.readVersionString();
+                dev = await HackRF.requestDevice();
+                if (!dev) {
+                    timeLog("HackRF not found");
+                    return;
+                }
+                hackrf = new HackRF();
+                await hackrf.open(dev);
+                let devVer = await hackrf.readVersionString();
                 timeLog(`HackRF connected (ver. ${devVer})`);
                 navigator.usb.ondisconnect = event => {
                     timeLog("HackRF disconnected");
                     dev = null;
+                    hackrf = null;
                 };
             }
+            await hackrf.setAmpEnable(ampEnabled);
+            await hackrf.setAntennaEnable(false);
+            await hackrf.setFreq(freq);
+            await hackrf.setSampleRateManual(sampleRate, 1);
+            await hackrf.setTxVgaGain(gain);
+            let txCallback = makeTxCallback();
+            timeLog(`Transmit...`);
+            await hackrf.startTx(txCallback);
+        } catch (e) {
+            timeLog(`Error: ${e}`);
+            console.error(e);
         }
-        if (!h) {
-            h = new HackRF();
-            await h.open(dev);
-        }
-        await h.setAmpEnable(ampEnabled);
-        await h.setAntennaEnable(false);
-        await h.setFreq(freq);
-        await h.setSampleRateManual(sampleRate, 1);
-        await h.setTxVgaGain(gain);
-        let txCallback = makeTxCallback();
-        timeLog(`Transmit...`);
-        await h.startTx(txCallback);
     }
 
     $(document).ready(function() {

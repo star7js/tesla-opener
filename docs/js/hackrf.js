@@ -107,7 +107,7 @@ class HackRF {
 	static computeBasebandFilterBw(bandwidthHz) {
 		const i = HackRF.MAX2837_FT.findIndex( (e) => e >= bandwidthHz );
 		if (i === -1) {
-			throw "invalid bandwidthHz " + bandwidthHz;
+			throw 'invalid bandwidthHz ' + bandwidthHz;
 		}
 		if (i > 0) {
 			return HackRF.MAX2837_FT[i-1];
@@ -148,7 +148,7 @@ class HackRF {
 
 		console.log('open device', device);
 		await device.open();
-		console.log('selectConfiguration', HackRF.USB_COFIG_STANDARD);
+		console.log('selectConfiguration', HackRF.USB_CONFIG_STANDARD);
 		await device.selectConfiguration(HackRF.USB_CONFIG_STANDARD);
 		console.log('claimInterface');
 		await device.claimInterface(0);
@@ -281,7 +281,7 @@ class HackRF {
 		}, params.buffer);
 		console.log(result);
 		if (result.status !== 'ok') {
-			throw 'failed to setTransceiverMode';
+			throw 'failed to setSampleRateManual';
 		}
 
 		this.setBasebandFilterBandwidth(HackRF.computeBasebandFilterBw(0.75 * freqHz / divider));
@@ -298,13 +298,13 @@ class HackRF {
 		});
 		console.log(result);
 		if (result.status !== 'ok') {
-			throw 'failed to setTransceiverMode';
+			throw 'failed to setBasebandFilterBandwidth';
 		}
 	}
 
 	async setVgaGain(value) {
 		if (value > 62) {
-			throw "gain must be <= 62";
+			throw 'gain must be <= 62';
 		}
 		value &= ~0x01;
 		console.log('setVgaGain', {value});
@@ -323,7 +323,7 @@ class HackRF {
 
 	async setTxVgaGain(value) {
 		if (value > 47) {
-			throw "gain must be <= 47";
+			throw 'gain must be <= 47';
 		}
 		console.log('setTxVgaGain', {value});
 		const result = await this.device.controlTransferIn({
@@ -335,13 +335,13 @@ class HackRF {
 		}, 1);
 		console.log(result);
 		if (result.status !== 'ok' || !result.data.getUint8(0)) {
-			throw 'failed to setVgaGain';
+			throw 'failed to setTxVgaGain';
 		}
 	}
 
 	async setLnaGain(value) {
 		if (value > 40) {
-			throw "gain must be <= 40";
+			throw 'gain must be <= 40';
 		}
 		value &= ~0x07;
 		console.log('setLnaGain', {value});
@@ -369,7 +369,7 @@ class HackRF {
 		});
 		console.log(result);
 		if (result.status !== 'ok') {
-			throw 'failed to setLnaGain';
+			throw 'failed to setAmpEnable';
 		}
 	}
 
@@ -384,7 +384,7 @@ class HackRF {
 		});
 		console.log(result);
 		if (result.status !== 'ok') {
-			throw 'failed to setLnaGain';
+			throw 'failed to setAntennaEnable';
 		}
 	}
 
@@ -423,7 +423,7 @@ class HackRF {
 
 	async startTx(callback) {
 		if (this.txRunning) {
-			throw "already started";
+			throw 'already started';
 		}
 
 		await this.setTransceiverMode(HackRF.HACKRF_TRANSCEIVER_MODE_TRANSMIT);
@@ -459,7 +459,7 @@ class HackRF {
 
 	async startRx(callback) {
 		if (this.rxRunning) {
-			throw "already started";
+			throw 'already started';
 		}
 
 		await this.setTransceiverMode(HackRF.HACKRF_TRANSCEIVER_MODE_RECEIVE);
@@ -507,13 +507,13 @@ class HackRF {
 	async initSweep(frequencyList, numBytes, stepWidth, offset, style) {
 		const numRanges = frequencyList.length / 2;
 		if (numRanges < 1 || numRanges > HackRF.MAX_SWEEP_RANGES) {
-			throw "invalid numRanges";
+			throw 'invalid numRanges';
 		}
 		if (numBytes % HackRF.BYTES_PER_BLOCK || HackRF.BYTES_PER_BLOCK > numBytes)  {
-			throw "invalid numBytes";
+			throw 'invalid numBytes';
 		}
 		if (stepWidth < 1) {
-			throw "invalid stepWidth";
+			throw 'invalid stepWidth';
 		}
 
 		const data = new DataView(new ArrayBuffer(9 + numRanges * 2 * 2));

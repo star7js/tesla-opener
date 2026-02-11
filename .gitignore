@@ -1,0 +1,15 @@
+# Compiled binaries
+geniq
+*.o
+*.exe
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# IDE files
+.idea/
+.vscode/
+*.swp
+*.swo
+*~

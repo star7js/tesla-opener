@@ -30,6 +30,10 @@ void save_to_file(const string &fname, vector<T> &out)
 {
     printf("Saving to %s\n", fname.c_str());
     FILE *f = fopen(fname.c_str(), "wb");
+    if (!f) {
+        fprintf(stderr, "Error: cannot open %s for writing\n", fname.c_str());
+        return;
+    }
     fwrite(out.data(), 1, out.size(), f);
     fclose(f);
 }
