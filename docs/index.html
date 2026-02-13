@@ -80,6 +80,10 @@
             let txCallback = makeTxCallback();
             timeLog(`Transmit...`);
             await hackrf.startTx(txCallback);
+            // startTx closes the device when done, so reset state
+            dev = null;
+            hackrf = null;
+            timeLog("Done.");
         } catch (e) {
             timeLog(`Error: ${e}`);
             console.error(e);
