@@ -470,7 +470,6 @@ class HackRF {
 			} else {
 				resolve();
 			}
-			// console.log('transferIn', result);
 			if (result) {
 				if (result.status !== 'ok') {
 					throw 'failed to get transfer';
